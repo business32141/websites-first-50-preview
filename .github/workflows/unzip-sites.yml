@@ -1,0 +1,44 @@
+name: Unzip sites
+on:
+  push:
+    paths:
+      - "*.zip"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract sites
+        run: |
+          set -e
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "No zip found"; exit 0; fi
+          mkdir -p _extract
+          for z in "${zips[@]}"; do unzip -o "$z" -d _extract; rm "$z"; done
+          entries=(_extract/*)
+          if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ] && [ ! -f _extract/index.html ]; then
+            src="${entries[0]}"
+          else
+            src="_extract"
+          fi
+          cp -a "$src"/. .
+          rm -rf _extract __MACOSX
+          find . -path ./.git -prune -o -name .DS_Store -print -delete
+          touch .nojekyll
+          if [ ! -f index.html ]; then
+            { echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview websites</title></head><body><h1>Preview websites</h1><ul>'; for d in */; do if [ -f "${d}index.html" ]; then n=${d%/}; printf '<li><a href="%s/">%s</a></li>\n' "$n" "$n"; fi; done; echo '</ul></body></html>'; } > index.html
+          fi
+          echo "Index pages found:"
+          find . -path ./.git -prune -o -name index.html -print | sort
+      - name: Commit extracted sites
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Publish extracted preview websites"
+          git push
