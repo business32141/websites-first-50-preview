@@ -27,7 +27,7 @@ jobs:
           fi
           cp -a "$src"/. .
           rm -rf _extract __MACOSX
-          find . -path ./.git -prune -o -name .DS_Store -print -delete
+          find . -name .DS_Store -not -path "./.git/*" -delete || true
           touch .nojekyll
           if [ ! -f index.html ]; then
             { echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview websites</title></head><body><h1>Preview websites</h1><ul>'; for d in */; do if [ -f "${d}index.html" ]; then n=${d%/}; printf '<li><a href="%s/">%s</a></li>\n' "$n" "$n"; fi; done; echo '</ul></body></html>'; } > index.html
