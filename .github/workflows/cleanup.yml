@@ -1,0 +1,19 @@
+name: Cleanup contact files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove contact files and workflows
+        run: |
+          rm -f emails-live-links-ready.csv emails-ready-to-send.csv README-AND-EMAILS.md TRACKER-50-plus-saudi.md
+          rm -rf .github
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Remove contact files from public repo"
+          git push
